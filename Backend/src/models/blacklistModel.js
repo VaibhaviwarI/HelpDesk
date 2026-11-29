@@ -19,4 +19,4 @@ blacklistSchema.index({
 
 const blacklistModel = mongoose.model("Blacklist",blacklistSchema);
 
-module.exports = blacklistSchema;
+module.exports = blacklistModel;

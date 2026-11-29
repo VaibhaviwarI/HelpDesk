@@ -2,8 +2,9 @@ const ticketModel = require("../models/ticketModel")
 const jwt = require("jsonwebtoken");
 const userModel = require("../models/userModel");
 const commentModel = require("../models/commentModel");
+const sendEmail = require("../services/emailService")
 
-async function createNewTicket(req,res){
+async function createNewTicket(req,res,next){
 
     const {title,description,priority} = req.body;
 
@@ -47,6 +48,13 @@ async function createNewTicket(req,res){
       }catch(err){
           return next(err);
       }
+
+
+      await sendEmail(
+        req.user.email, // Agar req.user mein email hai, warna database se fetch karo
+        "Ticket Created Successfully",
+        `Hi ${req.user.name}, aapka ticket "${title}" successfully create ho gaya hai.`
+    );
 
     return res.status(201).json({
     message: "Ticket created successfully",
@@ -186,6 +194,11 @@ async function assignTicket(req, res) {
         if (!updatedTicket) {
             return res.status(404).json({ message: "Ticket not found", success: false });
         }
+
+        await sendEmail(
+        agent.email, 
+        "New Ticket Assigned",
+        `Hi ${agent.name}, aapko ek naya ticket assign hua hai: "${updatedTicket.title}".` );
 
         return res.status(200).json({
             message: "Ticket assigned to agent",

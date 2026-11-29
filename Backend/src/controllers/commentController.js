@@ -1,6 +1,7 @@
 const mongoose = require('mongoose')
 const commentModel = require("../models/commentModel")
 const ticketModel = require("../models/ticketModel")
+const sendEmail = require("../services/emailService")
 
 async function addComment(req,res){
 
@@ -10,7 +11,7 @@ async function addComment(req,res){
         const {id:userId,role} = req.user;
         
 
-        const ticket = await ticketModel.findById(ticketId);
+        const ticket = await ticketModel.findById(ticketId).populate("createdBy", "email name");;
 
         if(!ticket){
             return res.status(404).json({
@@ -23,7 +24,7 @@ async function addComment(req,res){
 
         if(role === "AGENT"){
 
-            if(!ticket.assignedTo || ticket.assignedTo.toString() !== userId){
+            if(!ticket.assignedTo || !ticket.assignedTo.equals(userId)){
                 return res.status(403).json({
                     message : "Only assigned Agent can add comment to ticket",
                     success : false
@@ -33,9 +34,12 @@ async function addComment(req,res){
         }
 
         if(role === "CUSTOMER"){
-            if(!ticket.createdBy || ticket.createdBy.toString() !== userId){
+            if(!ticket.createdBy || !ticket.createdBy.equals(userId)){
                 return res.status(403).json({
-                    message : "Only ticket Owner can add comment to ticket"
+                    message : "Only ticket Owner can add comment to ticket",
+                    success: false,
+                    ticketOwner : ticket.createdBy.toString(),
+                    user : userId
                 })
             }
         }
@@ -46,6 +50,16 @@ async function addComment(req,res){
                 author : userId,
                 ticketId
             })
+
+            try{
+             await sendEmail(
+        ticket.createdBy.email, 
+        "New Comment on your Ticket",
+        `Aapke ticket par ek naya comment aaya hai: "${message}".`);
+        console.log("Ticket sent to your email")
+             }catch(err){
+                console.log("Error in sending email",err.message);
+             }
 
             return res.status(201).json({
                 message : "Comment Added Successfully",
