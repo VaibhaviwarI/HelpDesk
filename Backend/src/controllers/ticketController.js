@@ -233,7 +233,7 @@ async function modifyStatus(req,res) {
             })
         }
 
-        const ticket = await ticketModel.findById(ticketId);
+        const ticket = await ticketModel.findById(ticketId).populate("createdBy", "name email");
         if(!ticket){
             return res.status(404).json({
                 message : "Ticket not found",
@@ -242,7 +242,7 @@ async function modifyStatus(req,res) {
         }
 
         if(role === "AGENT"){
-            if(!ticket.assignedTo || ticket.assignedTo.toString() !== userId){
+            if(!ticket.assignedTo || !ticket.assignedTo.equals(userId)){
                 return res.status(403).json({
                     message : "Only assigned agent can modify the status of ticket",
                     success : false
@@ -252,6 +252,15 @@ async function modifyStatus(req,res) {
 
         ticket.status = status;
         await ticket.save();
+
+        if(status === "RESOLVED"){
+        try{
+            await sendEmail(ticket.createdBy,`Ticket successfully resolved, titled : ${ticket.title}`)
+            console.log("Email Successfully sent to your mail id")
+        }catch(err){
+            console.log("Error is sending email",Err)
+        }
+    }
 
 
         return res.status(200).json({

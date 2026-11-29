@@ -29,6 +29,14 @@ const userSchema = new mongooose.Schema({
             message : "Role must be CUSTOMER, AGENT or ADMIN"
         },
         default : "CUSTOMER"
+    },
+
+    resetPasswordToken : {
+        type : String
+    },
+
+    resetPasswordExpire : {
+        type : Date
     }
 
 
