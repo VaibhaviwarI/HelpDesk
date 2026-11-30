@@ -12,5 +12,7 @@ router.post("/:ticketId/comments",authMiddleware.authMiddleware,commentControlle
 router.get("/:ticketId/comments",authMiddleware.authMiddleware,commentController.getComment);
 router.patch("/:ticketId",authMiddleware.authMiddleware,ticketController.updateTicketInfo);
 router.delete("/:ticketId",authMiddleware.authMiddleware,ticketController.deleteTicket);
+router.get("/dashboard",authMiddleware.authMiddleware,ticketController.showDashboard);
+
 
 module.exports = router;

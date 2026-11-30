@@ -395,9 +395,80 @@ async function deleteTicket(req,res){
     }
 }
 
+async function showDashboard(req,res,next){
+
+    try{
+    const {id:userId,role} = req.user;
+
+    const user = await userModel.findById(userId);
+
+    if(!user){
+        return res.status(400).json({
+            message : "User does not exist",
+            success : false
+        })
+    }
+
+    let totalTickets,openTickets,inProgressTickets,resolvedTickets,closedTickets;
+
+    if(role === "CUSTOMER"){
+
+        // Show status wise breakdown of created tickets by the customer
+        totalTickets = await ticketModel.countDocuments({createdBy:userId});
+        openTickets = await ticketModel.countDocuments({createdBy:userId, status : "OPEN"});
+        inProgressTickets = await ticketModel.countDocuments({createdBy:userId, status : "IN PROGRESS"});
+        resolvedTickets = await ticketModel.countDocuments({createdBy:userId, status : "RESOLVED"});
+        closedTickets = await ticketModel.countDocuments({createdBy:userId, status : "CLOSED"});
+
+        
+    }
+
+   else if(role === "AGENT"){
+
+        totalTickets = await ticketModel.countDocuments({assignedTo:userId});
+        openTickets = await ticketModel.countDocuments({assignedTo:userId, status : "OPEN"});
+        inProgressTickets = await ticketModel.countDocuments({assignedTo:userId, status : "IN PROGRESS"});
+        resolvedTickets = await ticketModel.countDocuments({assignedTo:userId, status : "RESOLVED"});
+        closedTickets = await ticketModel.countDocuments({assignedTo:userId, status : "CLOSED"});
+        
+
+    }
+
+   else{ //AGENT
+
+        totalTickets = await ticketModel.countDocuments({});
+        openTickets = await ticketModel.countDocuments({ status : "OPEN"});
+        inProgressTickets = await ticketModel.countDocuments({status : "IN PROGRESS"});
+        resolvedTickets = await ticketModel.countDocuments({status : "RESOLVED"});
+        closedTickets = await ticketModel.countDocuments({ status : "CLOSED"});
+
+   }
+
+
+    return res.status(200).json({
+            message : `Dashboard UI For ${role} : ${user.name}`,
+            " Total Tickets" : totalTickets,
+            "Open Tickets": openTickets,
+            "In Progress Tickets" : inProgressTickets,
+            "Resolved Tickets" : resolvedTickets,
+            "Closed Tickets" : closedTickets,
+            success : true
+        })
+
+    }catch(err){
+        return next(err);
+    }
+
+    //optimization await ko promise.all se replace kr skte h
+
+
+
+
+}
+
 
 
 
 module.exports = {
-        createNewTicket,getTicket,assignTicket, modifyStatus, updateTicketInfo,deleteTicket
+        createNewTicket,getTicket,assignTicket, modifyStatus, updateTicketInfo,deleteTicket,showDashboard
 }
